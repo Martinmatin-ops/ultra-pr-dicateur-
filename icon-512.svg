@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1a1a4e"/>
+      <stop offset="100%" stop-color="#050510"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="40%" r="50%">
+      <stop offset="0%" stop-color="#FFD700" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#FFD700" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Background -->
+  <rect width="512" height="512" rx="80" fill="url(#bg)"/>
+  <!-- Glow -->
+  <ellipse cx="256" cy="200" rx="200" ry="180" fill="url(#glow)"/>
+  <!-- Stars -->
+  <circle cx="80" cy="80" r="3" fill="#C0AEFF" opacity="0.8"/>
+  <circle cx="420" cy="100" r="2" fill="#C0AEFF" opacity="0.6"/>
+  <circle cx="60" cy="350" r="2" fill="#C0AEFF" opacity="0.5"/>
+  <circle cx="450" cy="380" r="3" fill="#C0AEFF" opacity="0.7"/>
+  <circle cx="150" cy="440" r="2" fill="#C0AEFF" opacity="0.5"/>
+  <circle cx="380" cy="450" r="2" fill="#C0AEFF" opacity="0.4"/>
+  <!-- Crystal ball -->
+  <circle cx="256" cy="230" r="130" fill="none" stroke="#FFD700" stroke-width="3" opacity="0.3"/>
+  <circle cx="256" cy="230" r="120" fill="rgba(108,99,255,0.15)"/>
+  <!-- Inner glow of crystal -->
+  <circle cx="230" cy="200" r="40" fill="rgba(255,215,0,0.08)"/>
+  <!-- Magic eye -->
+  <ellipse cx="256" cy="230" rx="60" ry="40" fill="none" stroke="#FFD700" stroke-width="2" opacity="0.6"/>
+  <circle cx="256" cy="230" r="25" fill="#FFD700" opacity="0.9"/>
+  <circle cx="256" cy="230" r="15" fill="#1a1a4e"/>
+  <circle cx="256" cy="230" r="8" fill="#FFD700"/>
+  <circle cx="250" cy="225" r="3" fill="white" opacity="0.8"/>
+  <!-- Stand -->
+  <path d="M 196 355 Q 256 380 316 355 L 296 395 Q 256 410 216 395 Z" fill="#FFD700" opacity="0.7"/>
+  <rect x="216" y="395" width="80" height="12" rx="6" fill="#FFD700" opacity="0.5"/>
+  <!-- Stars decoration -->
+  <text x="100" y="180" font-size="28" fill="#FFD700" opacity="0.8">★</text>
+  <text x="380" y="160" font-size="22" fill="#FFD700" opacity="0.6">★</text>
+  <text x="130" y="320" font-size="18" fill="#FFD700" opacity="0.5">✦</text>
+  <text x="370" y="340" font-size="20" fill="#FFD700" opacity="0.5">✦</text>
+</svg>

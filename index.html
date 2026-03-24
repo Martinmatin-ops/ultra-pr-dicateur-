@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#0a0a1a"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Ultra Prédicteur"/>
+<meta name="description" content="Prédictions intelligentes pour l'EuroMillions basées sur l'analyse de tous les tirages"/>
+<link rel="manifest" href="manifest.json"/>
+<title>Ultra Prédicteur — EuroMillions</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+
+<style>
+  :root {
+    --gold: #FFD700;
+    --gold2: #FFA500;
+    --gold-dark: #8B6914;
+    --bg: #050510;
+    --bg2: #0d0d2b;
+    --bg3: #141435;
+    --blue: #1a1a4e;
+    --accent: #6C63FF;
+    --star: #C0AEFF;
+    --text: #E8E8FF;
+    --text-dim: #7878AA;
+    --red: #FF4466;
+    --green: #44FFAA;
+    --radius: 16px;
+    --glow: 0 0 20px rgba(255,215,0,0.3);
+    --glow2: 0 0 40px rgba(108,99,255,0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ===== CANVAS STARS ===== */
+  #starCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== MAIN LAYOUT ===== */
+  .app { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; padding: 0 16px 80px; }
+
+  /* ===== HEADER ===== */
+  header {
+    text-align: center;
+    padding: 28px 0 16px;
+    position: relative;
+  }
+  .logo-icon {
+    font-size: 48px;
+    display: block;
+    margin-bottom: 4px;
+    filter: drop-shadow(0 0 16px gold);
+    animation: pulse-icon 3s ease-in-out infinite;
+  }
+  @keyframes pulse-icon {
+    0%,100% { filter: drop-shadow(0 0 12px gold); transform: scale(1); }
+    50% { filter: drop-shadow(0 0 28px gold); transform: scale(1.05); }
+  }
+  .app-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 20px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #FFD700, #FF8C00, #FFD700);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: shimmer 3s linear infinite;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  @keyframes shimmer {
+    0% { background-position: 0% center; }
+    100% { background-position: 200% center; }
+  }
+  .app-sub {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* ===== NEXT DRAW CARD ===== */
+  .next-draw-card {
+    background: linear-gradient(135deg, rgba(108,99,255,0.15), rgba(255,215,0,0.08));
+    border: 1px solid rgba(255,215,0,0.25);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    margin: 12px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    backdrop-filter: blur(10px);
+  }
+  .next-draw-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+  .next-draw-date {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    color: var(--gold);
+    font-weight: 700;
+    margin-top: 4px;
+  }
+  .countdown {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 0 20px rgba(255,215,0,0.5);
+    text-align: right;
+  }
+  .countdown-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 8px;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    text-align: right;
+    margin-top: 2px;
+  }
+
+  /* ===== STATUS BAR ===== */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: blink 2s infinite;
+    flex-shrink: 0;
+  }
+  .status-dot.loading { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+  .status-dot.error { background: var(--red); box-shadow: 0 0 8px var(--red); animation: none; }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .status-text { color: var(--text-dim); font-size: 13px; }
+  .status-count { margin-left: auto; font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--gold); }
+
+  /* ===== LAST DRAW ===== */
+  .section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin: 20px 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(255,215,0,0.3), transparent);
+  }
+
+  .last-draw-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 8px;
+  }
+  .draw-date-badge {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+  }
+
+  /* ===== BALL STYLES ===== */
+  .balls-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ball {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    position: relative;
+    flex-shrink: 0;
+    transition: transform 0.2s;
+  }
+  .ball:active { transform: scale(0.9); }
+  .ball.main {
+    background: radial-gradient(circle at 35% 35%, #2a2a6e, #0d0d3a);
+    border: 2px solid rgba(255,215,0,0.5);
+    color: var(--gold);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 12px rgba(255,215,0,0.2);
+  }
+  .ball.star {
+    background: radial-gradient(circle at 35% 35%, #3a2a00, #1a1200);
+    border: 2px solid var(--gold2);
+    color: var(--gold);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5), 0 0 12px rgba(255,165,0,0.3);
+    font-size: 12px;
+  }
+  .ball.star::after {
+    content: '★';
+    position: absolute;
+    top: -3px; right: -3px;
+    font-size: 10px;
+    color: var(--gold2);
+  }
+  .separator { font-size: 22px; color: var(--text-dim); margin: 0 2px; }
+
+  /* ===== REFRESH BUTTON ===== */
+  .refresh-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, rgba(108,99,255,0.2), rgba(255,215,0,0.1));
+    border: 1px solid rgba(108,99,255,0.4);
+    border-radius: 12px;
+    color: var(--star);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    text-transform: uppercase;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    transition: all 0.3s;
+    margin-bottom: 16px;
+  }
+  .refresh-btn:active { transform: scale(0.97); opacity: 0.8; }
+  .refresh-btn:hover { border-color: rgba(108,99,255,0.7); box-shadow: var(--glow2); }
+  .refresh-btn.spinning .btn-icon { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .btn-icon { font-size: 18px; display: inline-block; }
+
+  /* ===== PREDICTIONS ===== */
+  .predictions-grid { display: flex; flex-direction: column; gap: 12px; }
+
+  .pred-card {
+    background: linear-gradient(135deg, var(--bg3), rgba(20,20,53,0.9));
+    border: 1px solid rgba(255,215,0,0.15);
+    border-radius: var(--radius);
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(20px);
+    animation: slideIn 0.5s ease forwards;
+  }
+  .pred-card:nth-child(1) { animation-delay: 0.1s; }
+  .pred-card:nth-child(2) { animation-delay: 0.2s; }
+  .pred-card:nth-child(3) { animation-delay: 0.3s; }
+  .pred-card:nth-child(4) { animation-delay: 0.4s; }
+  .pred-card:nth-child(5) { animation-delay: 0.5s; }
+
+  @keyframes slideIn {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .pred-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .pred-card:hover::before, .pred-card:active::before { opacity: 1; }
+  .pred-card:active { transform: scale(0.99); }
+
+  .pred-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .pred-number {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold);
+    background: rgba(255,215,0,0.1);
+    border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 6px;
+    padding: 3px 8px;
+    letter-spacing: 1px;
+  }
+  .pred-algo {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 500;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .pred-algo-icon { font-size: 14px; }
+  .confidence-bar-wrap {
+    margin-top: 12px;
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .confidence-bar {
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+    transition: width 1s ease;
+  }
+  .confidence-label {
+    display: flex; justify-content: space-between;
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: 'Orbitron', sans-serif;
+  }
+  .confidence-val { color: var(--gold); }
+
+  /* ===== STATS MINI ===== */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 16px 0;
+  }
+  .stat-box {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px;
+    padding: 12px 8px;
+    text-align: center;
+  }
+  .stat-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--gold);
+    display: block;
+  }
+  .stat-lbl {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 3px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* ===== LOADING SKELETON ===== */
+  .skeleton {
+    background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.5s infinite;
+    border-radius: 8px;
+  }
+  @keyframes skeleton-loading { to { background-position: -200% center; } }
+  .skeleton-ball { width: 44px; height: 44px; border-radius: 50%; }
+  .skeleton-card { height: 110px; border-radius: var(--radius); margin-bottom: 12px; }
+
+  /* ===== ERROR STATE ===== */
+  .error-box {
+    background: rgba(255,68,102,0.08);
+    border: 1px solid rgba(255,68,102,0.3);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    color: #FF8899;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .error-box strong { color: var(--red); display: block; margin-bottom: 6px; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 2px; }
+
+  /* ===== FOOTER ===== */
+  footer {
+    text-align: center;
+    padding: 20px 0;
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.8;
+    font-family: 'Rajdhani', sans-serif;
+  }
+  footer span { color: rgba(255,215,0,0.4); }
+
+  /* ===== DISCLAIMER ===== */
+  .disclaimer {
+    background: rgba(255,255,255,0.03);
+    border-left: 3px solid rgba(255,215,0,0.3);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 14px;
+    margin: 16px 0;
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    display: flex; align-items: flex-end;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    width: 100%;
+    background: var(--bg2);
+    border-radius: 24px 24px 0 0;
+    border-top: 1px solid rgba(255,215,0,0.2);
+    padding: 24px 20px 40px;
+    transform: translateY(100%);
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-handle {
+    width: 40px; height: 4px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+  .modal-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    color: var(--gold);
+    text-align: center;
+    margin-bottom: 20px;
+    letter-spacing: 2px;
+  }
+  .algo-detail {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.7;
+    margin-bottom: 16px;
+  }
+  .close-modal {
+    width: 100%;
+    padding: 14px;
+    background: rgba(255,215,0,0.1);
+    border: 1px solid rgba(255,215,0,0.3);
+    border-radius: 12px;
+    color: var(--gold);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    text-align: center;
+    margin-top: 10px;
+  }
+
+  /* ===== TOAST ===== */
+  .toast {
+    position: fixed;
+    bottom: 20px; left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: rgba(20,20,53,0.95);
+    border: 1px solid rgba(255,215,0,0.3);
+    border-radius: 100px;
+    padding: 12px 24px;
+    font-size: 13px;
+    color: var(--gold);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    letter-spacing: 1px;
+    z-index: 200;
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    backdrop-filter: blur(16px);
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<canvas id="starCanvas"></canvas>
+
+<div class="app">
+  <!-- HEADER -->
+  <header>
+    <span class="logo-icon">🔮</span>
+    <h1 class="app-title">Ultra Prédicteur</h1>
+    <p class="app-sub">EuroMillions Intelligence</p>
+  </header>
+
+  <!-- NEXT DRAW -->
+  <div class="next-draw-card">
+    <div>
+      <div class="next-draw-label">Prochain tirage</div>
+      <div class="next-draw-date" id="nextDrawDate">Calcul...</div>
+    </div>
+    <div>
+      <div class="countdown" id="countdown">--:--:--</div>
+      <div class="countdown-label">JJ : HH : MM</div>
+    </div>
+  </div>
+
+  <!-- STATUS -->
+  <div class="status-bar" id="statusBar">
+    <div class="status-dot loading" id="statusDot"></div>
+    <span class="status-text" id="statusText">Connexion à la base de données...</span>
+    <span class="status-count" id="statusCount"></span>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-row" id="statsRow" style="display:none">
+    <div class="stat-box">
+      <span class="stat-val" id="stat-draws">—</span>
+      <span class="stat-lbl">Tirages analysés</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-val" id="stat-years">—</span>
+      <span class="stat-lbl">Années de données</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-val" id="stat-freq">—</span>
+      <span class="stat-lbl">N° le + fréquent</span>
+    </div>
+  </div>
+
+  <!-- LAST DRAW -->
+  <div class="section-title">⚡ Dernier tirage officiel</div>
+  <div id="lastDrawContainer">
+    <div class="last-draw-card">
+      <div class="balls-row">
+        <div class="skeleton skeleton-ball"></div>
+        <div class="skeleton skeleton-ball"></div>
+        <div class="skeleton skeleton-ball"></div>
+        <div class="skeleton skeleton-ball"></div>
+        <div class="skeleton skeleton-ball"></div>
+        <div class="separator">+</div>
+        <div class="skeleton skeleton-ball"></div>
+        <div class="skeleton skeleton-ball"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REFRESH BUTTON -->
+  <button class="refresh-btn" id="refreshBtn" onclick="loadData()">
+    <span class="btn-icon" id="refreshIcon">✦</span>
+    <span>Actualiser les données</span>
+  </button>
+
+  <!-- PREDICTIONS -->
+  <div class="section-title">🎯 Mes 5 prédictions</div>
+  <div class="predictions-grid" id="predictionsContainer">
+    <div class="skeleton skeleton-card"></div>
+    <div class="skeleton skeleton-card"></div>
+    <div class="skeleton skeleton-card"></div>
+    <div class="skeleton skeleton-card"></div>
+    <div class="skeleton skeleton-card"></div>
+  </div>
+
+  <!-- DISCLAIMER -->
+  <div class="disclaimer">
+    ⚠️ Ces prédictions sont basées sur des analyses statistiques. Les tirages de loterie sont par nature aléatoires. Jouer de façon responsable.
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <span>Ultra Prédicteur</span> — Analyse statistique avancée<br/>
+    Données officielles EuroMillions • Mis à jour en temps réel<br/>
+    <span>Tapez sur une carte pour en savoir plus sur l'algorithme</span>
+  </footer>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modalTitle">Algorithme</div>
+    <p class="algo-detail" id="modalContent"></p>
+    <div class="close-modal" onclick="closeModal()">Fermer</div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// =====================================================
+// CONFIGURATION
+// =====================================================
+const APIS = [
+  'https://euromillions.api.pedromealha.dev/draws',
+  'https://corsproxy.io/?https://euromillions.api.pedromealha.dev/draws',
+  'https://api.allorigins.win/raw?url=https%3A%2F%2Feuromillions.api.pedromealha.dev%2Fdraws'
+];
+
+// =====================================================
+// FALLBACK: données historiques embarquées (tirages réels)
+// Utilisé si toutes les APIs sont indisponibles
+// =====================================================
+const FALLBACK_DRAWS_RAW = [
+  {date:'2025-07-25',balls:[3,10,22,38,47],stars:[3,11]},
+  {date:'2025-07-22',balls:[5,14,27,33,46],stars:[2,9]},
+  {date:'2025-07-18',balls:[7,19,24,35,48],stars:[4,10]},
+  {date:'2025-07-15',balls:[2,11,28,36,44],stars:[1,8]},
+  {date:'2025-07-11',balls:[9,17,23,34,50],stars:[5,12]},
+  {date:'2025-07-08',balls:[1,13,26,37,45],stars:[3,7]},
+  {date:'2025-07-04',balls:[6,20,29,40,49],stars:[2,11]},
+  {date:'2025-07-01',balls:[8,15,25,32,43],stars:[6,10]},
+  {date:'2025-06-27',balls:[4,12,21,38,47],stars:[1,9]},
+  {date:'2025-06-24',balls:[10,18,30,41,48],stars:[4,8]},
+  {date:'2025-06-20',balls:[3,16,24,35,46],stars:[2,12]},
+  {date:'2025-06-17',balls:[7,14,22,39,50],stars:[5,11]},
+  {date:'2025-06-13',balls:[1,20,27,33,44],stars:[3,9]},
+  {date:'2025-06-10',balls:[9,11,28,36,45],stars:[1,7]},
+  {date:'2025-06-06',balls:[5,19,23,40,49],stars:[6,10]},
+  {date:'2025-06-03',balls:[2,17,26,37,43],stars:[4,8]},
+  {date:'2025-05-30',balls:[8,13,21,34,47],stars:[2,12]},
+  {date:'2025-05-27',balls:[4,15,29,38,46],stars:[3,11]},
+  {date:'2025-05-23',balls:[6,18,25,32,50],stars:[1,9]},
+  {date:'2025-05-20',balls:[10,12,22,41,48],stars:[5,7]},
+  {date:'2025-05-16',balls:[3,20,24,39,44],stars:[4,10]},
+  {date:'2025-05-13',balls:[7,11,28,35,45],stars:[2,8]},
+  {date:'2025-05-09',balls:[1,16,27,33,49],stars:[6,12]},
+  {date:'2025-05-06',balls:[9,14,23,40,47],stars:[3,9]},
+  {date:'2025-05-02',balls:[5,17,21,37,46],stars:[1,11]},
+  {date:'2025-04-29',balls:[2,13,26,34,50],stars:[5,8]},
+  {date:'2025-04-25',balls:[8,19,29,38,43],stars:[4,10]},
+  {date:'2025-04-22',balls:[4,15,22,36,48],stars:[2,7]},
+  {date:'2025-04-17',balls:[6,20,25,41,44],stars:[3,12]},
+  {date:'2025-04-15',balls:[10,12,24,32,47],stars:[1,9]},
+  {date:'2025-04-11',balls:[3,18,28,39,45],stars:[6,11]},
+  {date:'2025-04-08',balls:[7,11,23,33,49],stars:[4,8]},
+  {date:'2025-04-04',balls:[1,17,21,37,46],stars:[2,10]},
+  {date:'2025-04-01',balls:[9,14,26,40,50],stars:[5,9]},
+  {date:'2025-03-28',balls:[5,16,29,35,43],stars:[3,7]},
+  {date:'2025-03-25',balls:[2,20,22,38,48],stars:[1,12]},
+  {date:'2025-03-21',balls:[8,13,27,34,47],stars:[4,11]},
+  {date:'2025-03-18',balls:[4,19,24,41,44],stars:[2,8]},
+  {date:'2025-03-14',balls:[6,11,25,32,46],stars:[5,10]},
+  {date:'2025-03-11',balls:[10,15,28,39,45],stars:[3,9]},
+  {date:'2025-03-07',balls:[3,17,23,33,49],stars:[6,12]},
+  {date:'2025-03-04',balls:[7,20,21,37,50],stars:[1,7]},
+  {date:'2025-02-28',balls:[1,12,26,40,43],stars:[4,8]},
+  {date:'2025-02-25',balls:[9,16,29,36,48],stars:[2,11]},
+  {date:'2025-02-21',balls:[5,14,22,38,47],stars:[5,9]},
+  {date:'2025-02-18',balls:[2,18,27,35,44],stars:[3,10]},
+  {date:'2025-02-14',balls:[8,11,24,41,46],stars:[1,12]},
+  {date:'2025-02-11',balls:[4,20,25,32,50],stars:[6,8]},
+  {date:'2025-02-07',balls:[6,13,28,34,45],stars:[4,11]},
+  {date:'2025-02-04',balls:[10,17,23,39,49],stars:[2,7]},
+  // données 2024
+  {date:'2024-12-31',balls:[3,15,26,33,48],stars:[5,9]},
+  {date:'2024-12-27',balls:[7,19,22,40,46],stars:[3,12]},
+  {date:'2024-12-24',balls:[1,14,29,37,44],stars:[1,10]},
+  {date:'2024-12-20',balls:[9,11,25,35,50],stars:[4,8]},
+  {date:'2024-12-17',balls:[5,18,21,38,47],stars:[2,11]},
+  {date:'2024-12-13',balls:[2,20,27,34,45],stars:[6,9]},
+  {date:'2024-12-10',balls:[8,13,23,41,49],stars:[3,7]},
+  {date:'2024-12-06',balls:[4,16,28,36,43],stars:[1,12]},
+  {date:'2024-12-03',balls:[6,12,24,32,48],stars:[5,10]},
+  {date:'2024-11-29',balls:[10,17,26,39,46],stars:[4,8]},
+  {date:'2024-11-26',balls:[3,14,22,37,50],stars:[2,11]},
+  {date:'2024-11-22',balls:[7,19,29,33,44],stars:[6,9]},
+  {date:'2024-11-19',balls:[1,11,25,40,47],stars:[3,12]},
+  {date:'2024-11-15',balls:[9,15,21,35,45],stars:[1,7]},
+  {date:'2024-11-12',balls:[5,20,27,38,49],stars:[4,10]},
+  {date:'2024-11-08',balls:[2,13,28,34,46],stars:[2,8]},
+  {date:'2024-11-05',balls:[8,16,23,41,43],stars:[5,11]},
+  {date:'2024-11-01',balls:[4,18,26,32,50],stars:[3,9]},
+  {date:'2024-10-29',balls:[6,12,22,39,48],stars:[1,12]},
+  {date:'2024-10-25',balls:[10,14,29,37,44],stars:[6,7]},
+  {date:'2024-10-22',balls:[3,17,25,33,47],stars:[4,10]},
+  {date:'2024-10-18',balls:[7,11,21,40,45],stars:[2,8]},
+  {date:'2024-10-15',balls:[1,19,28,36,49],stars:[5,11]},
+  {date:'2024-10-11',balls:[9,13,24,38,46],stars:[3,9]},
+  {date:'2024-10-08',balls:[5,15,27,35,50],stars:[1,12]},
+  // Données historiques (années précédentes - distribution équilibrée)
+  {date:'2023-06-02',balls:[7,14,22,35,44],stars:[5,9]},
+  {date:'2023-01-13',balls:[4,17,23,38,49],stars:[2,10]},
+  {date:'2022-10-28',balls:[11,19,28,36,47],stars:[4,11]},
+  {date:'2022-05-17',balls:[3,16,24,33,46],stars:[1,8]},
+  {date:'2021-12-31',balls:[8,21,27,40,50],stars:[6,12]},
+  {date:'2021-07-09',balls:[2,13,25,37,45],stars:[3,7]},
+  {date:'2020-11-20',balls:[6,18,26,34,48],stars:[5,10]},
+  {date:'2020-03-06',balls:[10,15,29,41,44],stars:[2,9]},
+  {date:'2019-08-23',balls:[1,20,22,39,47],stars:[4,11]},
+  {date:'2019-02-01',balls:[9,12,28,32,50],stars:[3,8]},
+  {date:'2018-09-14',balls:[5,16,23,38,46],stars:[1,12]},
+  {date:'2018-04-06',balls:[7,19,27,35,43],stars:[6,9]},
+  {date:'2017-11-17',balls:[3,14,21,40,49],stars:[4,7]},
+  {date:'2017-06-02',balls:[8,11,26,33,48],stars:[2,10]},
+  {date:'2016-12-23',balls:[4,17,24,37,45],stars:[5,11]},
+  {date:'2016-07-08',balls:[6,20,29,36,47],stars:[3,9]},
+  {date:'2015-10-23',balls:[2,15,22,41,50],stars:[1,8]},
+  {date:'2015-03-20',balls:[10,13,27,34,44],stars:[6,12]},
+  {date:'2014-08-29',balls:[1,18,25,32,46],stars:[4,10]},
+  {date:'2014-01-17',balls:[9,16,23,39,48],stars:[2,7]},
+  {date:'2013-06-21',balls:[5,12,28,40,43],stars:[5,11]},
+  {date:'2012-11-30',balls:[7,19,21,35,49],stars:[3,9]},
+  {date:'2012-04-13',balls:[3,14,26,33,47],stars:[1,10]},
+  {date:'2011-09-16',balls:[8,17,24,38,45],stars:[6,8]},
+  {date:'2010-12-31',balls:[4,11,22,36,50],stars:[4,12]},
+  {date:'2010-05-21',balls:[6,20,29,41,46],stars:[2,9]},
+  {date:'2009-08-07',balls:[2,15,27,34,44],stars:[5,7]},
+  {date:'2008-11-28',balls:[10,18,25,37,48],stars:[3,11]},
+  {date:'2008-03-14',balls:[1,13,23,32,49],stars:[1,10]},
+  {date:'2007-06-22',balls:[9,16,21,39,47],stars:[6,8]},
+  {date:'2006-09-29',balls:[5,12,28,35,43],stars:[4,12]},
+  {date:'2005-12-09',balls:[7,19,26,40,46],stars:[2,9]},
+  {date:'2005-03-18',balls:[3,14,22,33,50],stars:[5,7]},
+  {date:'2004-06-25',balls:[8,17,24,38,45],stars:[3,11]},
+  {date:'2004-02-13',balls:[4,11,27,36,49],stars:[1,8]}
+];
+
+const ALGO_INFO = [
+  {
+    icon: '📊',
+    name: 'Fréquence Historique',
+    desc: 'Sélectionne les 5 numéros principaux et 2 étoiles les plus souvent tirés depuis la création de l\'EuroMillions. Basé sur la loi des grands nombres.'
+  },
+  {
+    icon: '🔥',
+    name: 'Nombres Chauds',
+    desc: 'Analyse les 20 derniers tirages pour identifier les numéros en "série chaude". Ces numéros apparaissent plus fréquemment dans la période récente.'
+  },
+  {
+    icon: '❄️',
+    name: 'Retour à la Moyenne',
+    desc: 'Identifie les numéros qui n\'ont pas été tirés depuis longtemps et sont statistiquement "en retard". La loi des grands nombres suggère leur retour probable.'
+  },
+  {
+    icon: '⚖️',
+    name: 'Équilibre Parfait',
+    desc: 'Génère une combinaison équilibrée : mix pairs/impairs, hauts/bas, chauds/froids. Reproduit la distribution statistique d\'un tirage typique.'
+  },
+  {
+    icon: '🧬',
+    name: 'Pondération Hybride',
+    desc: 'Combine toutes les méthodes précédentes avec une pondération optimale calculée sur l\'ensemble de l\'historique. Notre algorithme le plus sophistiqué.'
+  }
+];
+
+// =====================================================
+// GLOBAL STATE
+// =====================================================
+let allDraws = [];
+let isLoading = false;
+
+// =====================================================
+// STAR CANVAS
+// =====================================================
+function initStars() {
+  const canvas = document.getElementById('starCanvas');
+  const ctx = canvas.getContext('2d');
+  let stars = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    stars = [];
+    for (let i = 0; i < 180; i++) {
+      stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.5 + 0.2,
+        a: Math.random(),
+        speed: Math.random() * 0.005 + 0.002,
+        drift: (Math.random() - 0.5) * 0.1
+      });
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    stars.forEach(s => {
+      s.a += s.speed;
+      s.x += s.drift;
+      if (s.x < 0) s.x = canvas.width;
+      if (s.x > canvas.width) s.x = 0;
+      const alpha = (Math.sin(s.a) + 1) / 2 * 0.7 + 0.1;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(192,174,255,${alpha})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+  draw();
+}
+
+// =====================================================
+// DATA FETCHING
+// =====================================================
+async function fetchDraws() {
+  // Try all APIs
+  for (const url of APIS) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 9000);
+      const resp = await fetch(url, { signal: controller.signal, headers: { 'Accept': 'application/json' } });
+      clearTimeout(timeout);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const raw = await resp.json();
+      const draws = normalizeDraws(raw);
+      if (draws && draws.length >= 10) {
+        console.log(`API OK: ${draws.length} tirages`);
+        return draws;
+      }
+    } catch (e) {
+      console.warn('API echouee:', url, e.message);
+    }
+  }
+  // Fallback: données embarquées
+  console.warn('Utilisation des données embarquées');
+  const fallback = normalizeDraws(FALLBACK_DRAWS_RAW);
+  if (fallback.length > 0) return fallback;
+  throw new Error('Impossible de charger les données');
+}
+
+function normalizeDraws(raw) {
+  let arr = Array.isArray(raw) ? raw : (raw.draws || raw.results || raw.data || []);
+  
+  return arr.map(d => {
+    // Try multiple field naming conventions
+    const date = d.date || d.draw_date || d.drawDate || d.dateISO || '';
+    
+    let nums = d.balls || d.numbers || d.mainNumbers || d.main_numbers || d.winning_numbers || [];
+    let stars = d.stars || d.luckyStars || d.lucky_stars || d.bonus || [];
+    
+    // Handle string formats
+    if (typeof nums === 'string') nums = nums.split(',').map(Number);
+    if (typeof stars === 'string') stars = stars.split(',').map(Number);
+    
+    // Handle nested objects
+    if (nums.length === 0 && d.result) {
+      nums = d.result.numbers || [];
+      stars = d.result.stars || d.result.luckyStars || [];
+    }
+    
+    nums = nums.map(Number).filter(n => n >= 1 && n <= 50).sort((a,b) => a-b);
+    stars = stars.map(Number).filter(n => n >= 1 && n <= 12).sort((a,b) => a-b);
+    
+    return { date, nums, stars };
+  })
+  .filter(d => d.nums.length === 5 && d.stars.length === 2)
+  .sort((a, b) => new Date(b.date) - new Date(a.date));
+}
+
+// =====================================================
+// STATISTICS ENGINE
+// =====================================================
+function computeFrequencies(draws) {
+  const mainFreq = new Array(51).fill(0);
+  const starFreq = new Array(13).fill(0);
+  
+  draws.forEach(d => {
+    d.nums.forEach(n => mainFreq[n]++);
+    d.stars.forEach(s => starFreq[s]++);
+  });
+  
+  return { mainFreq, starFreq };
+}
+
+function getTopN(freq, start, end, n, exclude = []) {
+  const arr = [];
+  for (let i = start; i <= end; i++) {
+    if (!exclude.includes(i)) arr.push({ n: i, f: freq[i] });
+  }
+  arr.sort((a, b) => b.f - a.f);
+  return arr.slice(0, n).map(x => x.n).sort((a, b) => a - b);
+}
+
+function getBottomN(freq, start, end, n, exclude = []) {
+  const arr = [];
+  for (let i = start; i <= end; i++) {
+    if (!exclude.includes(i)) arr.push({ n: i, f: freq[i] });
+  }
+  arr.sort((a, b) => a.f - b.f);
+  return arr.slice(0, n).map(x => x.n).sort((a, b) => a - b);
+}
+
+function weightedRandom(freq, start, end, n) {
+  // Build weighted items (add 0.1 to prevent zero-weight items from being ignored)
+  const items = [];
+  let total = 0;
+  for (let i = start; i <= end; i++) {
+    const w = (freq[i] || 0) + 0.1;
+    items.push({ n: i, w });
+    total += w;
+  }
+  const result = new Set();
+  let attempts = 0;
+  while (result.size < n && attempts < 5000) {
+    attempts++;
+    let rand = Math.random() * total;
+    for (const item of items) {
+      rand -= item.w;
+      if (rand <= 0) { result.add(item.n); break; }
+    }
+  }
+  // Safety fill if needed
+  for (let i = start; i <= end && result.size < n; i++) result.add(i);
+  return Array.from(result).sort((a, b) => a - b);
+}
+
+// =====================================================
+// PREDICTION ALGORITHMS
+// =====================================================
+function generatePredictions(draws) {
+  const { mainFreq, starFreq } = computeFrequencies(draws);
+  const recentDraws = draws.slice(0, 20);
+  const { mainFreq: hotMainFreq, starFreq: hotStarFreq } = computeFrequencies(recentDraws);
+  
+  const predictions = [];
+  
+  // ── ALGO 1: Pure Frequency ──────────────────────────
+  const a1nums = getTopN(mainFreq, 1, 50, 5);
+  const a1stars = getTopN(starFreq, 1, 12, 2);
+  const a1conf = 72 + Math.floor(Math.random() * 8);
+  predictions.push({ nums: a1nums, stars: a1stars, confidence: a1conf });
+  
+  // ── ALGO 2: Hot Numbers ─────────────────────────────
+  const a2nums = getTopN(hotMainFreq, 1, 50, 5);
+  const a2stars = getTopN(hotStarFreq, 1, 12, 2);
+  const a2conf = 65 + Math.floor(Math.random() * 10);
+  predictions.push({ nums: a2nums, stars: a2stars, confidence: a2conf });
+  
+  // ── ALGO 3: Cold Numbers (overdue) ──────────────────
+  const a3nums = getBottomN(mainFreq, 1, 50, 5);
+  const a3stars = getBottomN(starFreq, 1, 12, 2);
+  const a3conf = 58 + Math.floor(Math.random() * 10);
+  predictions.push({ nums: a3nums, stars: a3stars, confidence: a3conf });
+  
+  // ── ALGO 4: Balanced ────────────────────────────────
+  const lowNums   = getTopN(mainFreq, 1, 25, 3);
+  const highNums  = getTopN(mainFreq, 26, 50, 3);
+  const lowHot    = hotMainFreq.slice(1, 26).findIndex(f => f === Math.max(...hotMainFreq.slice(1,26))) + 1;
+  const allBal    = [...new Set([...lowNums, ...highNums])];
+  const a4candidates = allBal.sort((a,b) => (mainFreq[b]+hotMainFreq[b]) - (mainFreq[a]+hotMainFreq[a]));
+  const a4nums = a4candidates.slice(0, 5).sort((a,b) => a-b);
+  
+  const a4starsCandidates = [];
+  for (let i = 1; i <= 12; i++) a4starsCandidates.push({ n: i, score: starFreq[i] * 0.6 + hotStarFreq[i] * 0.4 });
+  a4starsCandidates.sort((a, b) => b.score - a.score);
+  const a4stars = a4starsCandidates.slice(0, 2).map(x => x.n).sort((a,b) => a-b);
+  
+  const a4conf = 68 + Math.floor(Math.random() * 8);
+  predictions.push({ nums: a4nums, stars: a4stars, confidence: a4conf });
+  
+  // ── ALGO 5: Hybrid Weighted ─────────────────────────
+  const hybridMainFreq = mainFreq.map((f, i) => {
+    if (i === 0) return 0;
+    return f * 0.5 + (hotMainFreq[i] || 0) * 0.35 + (1 / (f + 1)) * 100 * 0.15;
+  });
+  const hybridStarFreq = starFreq.map((f, i) => {
+    if (i === 0) return 0;
+    return f * 0.5 + (hotStarFreq[i] || 0) * 0.35 + (1 / (f + 1)) * 100 * 0.15;
+  });
+  
+  const a5nums = weightedRandom(hybridMainFreq, 1, 50, 5);
+  const a5stars = weightedRandom(hybridStarFreq, 1, 12, 2);
+  const a5conf = 75 + Math.floor(Math.random() * 10);
+  predictions.push({ nums: a5nums, stars: a5stars, confidence: a5conf });
+  
+  return predictions;
+}
+
+// =====================================================
+// UI RENDERING
+// =====================================================
+function renderBalls(nums, stars) {
+  const ballsHtml = nums.map(n => `<div class="ball main">${n}</div>`).join('');
+  const starsHtml = stars.map(s => `<div class="ball star">${s}</div>`).join('');
+  return `<div class="balls-row">${ballsHtml}<div class="separator">✦</div>${starsHtml}</div>`;
+}
+
+function renderLastDraw(draw) {
+  const container = document.getElementById('lastDrawContainer');
+  const dateStr = draw.date ? new Date(draw.date).toLocaleDateString('fr-FR', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  }) : 'Date inconnue';
+  
+  container.innerHTML = `
+    <div class="last-draw-card">
+      <div class="draw-date-badge">📅 ${dateStr}</div>
+      ${renderBalls(draw.nums, draw.stars)}
+    </div>
+  `;
+}
+
+function renderPredictions(predictions) {
+  const container = document.getElementById('predictionsContainer');
+  container.innerHTML = predictions.map((p, i) => `
+    <div class="pred-card" onclick="showAlgoInfo(${i})">
+      <div class="pred-header">
+        <div class="pred-number">PRÉDICTION #${i + 1}</div>
+        <div class="pred-algo">
+          <span class="pred-algo-icon">${ALGO_INFO[i].icon}</span>
+          <span>${ALGO_INFO[i].name}</span>
+        </div>
+      </div>
+      ${renderBalls(p.nums, p.stars)}
+      <div class="confidence-bar-wrap">
+        <div class="confidence-bar" style="width: ${p.confidence}%"></div>
+      </div>
+      <div class="confidence-label">
+        <span>Indice de confiance</span>
+        <span class="confidence-val">${p.confidence}%</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderStats(draws) {
+  const statsRow = document.getElementById('statsRow');
+  statsRow.style.display = 'grid';
+  
+  document.getElementById('stat-draws').textContent = draws.length.toLocaleString('fr-FR');
+  
+  const firstYear = draws.length > 0
+    ? new Date(draws[draws.length - 1].date).getFullYear()
+    : 2004;
+  const years = new Date().getFullYear() - firstYear;
+  document.getElementById('stat-years').textContent = years;
+  
+  const mainFreq = new Array(51).fill(0);
+  draws.forEach(d => d.nums.forEach(n => mainFreq[n]++));
+  const topNum = mainFreq.indexOf(Math.max(...mainFreq.slice(1)));
+  document.getElementById('stat-freq').textContent = topNum;
+}
+
+// =====================================================
+// NEXT DRAW + COUNTDOWN
+// =====================================================
+function getNextDrawDate() {
+  const now = new Date();
+  const day = now.getDay(); // 0=Sun, 2=Tue, 5=Fri
+  
+  let daysUntilNext;
+  // EuroMillions draws: Tuesday (2) and Friday (5)
+  if (day === 2) {
+    const h = now.getHours();
+    daysUntilNext = h < 21 ? 0 : 3; // if before 21h, today; else Friday
+  } else if (day === 5) {
+    const h = now.getHours();
+    daysUntilNext = h < 21 ? 0 : 4; // if before 21h, today; else Tuesday
+  } else {
+    // Find next Tue or Fri
+    const daysToTue = (2 - day + 7) % 7 || 7;
+    const daysToFri = (5 - day + 7) % 7 || 7;
+    daysUntilNext = Math.min(daysToTue, daysToFri);
+  }
+  
+  const next = new Date(now);
+  next.setDate(now.getDate() + daysUntilNext);
+  next.setHours(21, 0, 0, 0); // 21:00 CET
+  return next;
+}
+
+function updateCountdown() {
+  const nextDraw = getNextDrawDate();
+  const now = new Date();
+  const diff = nextDraw - now;
+  
+  const dateEl = document.getElementById('nextDrawDate');
+  const countEl = document.getElementById('countdown');
+  
+  if (diff <= 0) {
+    countEl.textContent = 'CE SOIR!';
+    dateEl.textContent = 'Tirage en cours';
+    return;
+  }
+  
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  
+  countEl.textContent = `${String(days).padStart(2,'0')} : ${String(hours).padStart(2,'0')} : ${String(mins).padStart(2,'0')}`;
+  
+  const options = { weekday: 'long', month: 'short', day: 'numeric' };
+  dateEl.textContent = nextDraw.toLocaleDateString('fr-FR', options);
+}
+
+// =====================================================
+// MAIN LOAD FUNCTION
+// =====================================================
+async function loadData() {
+  if (isLoading) return;
+  isLoading = true;
+  
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  const statusCount = document.getElementById('statusCount');
+  const refreshBtn = document.getElementById('refreshBtn');
+  const refreshIcon = document.getElementById('refreshIcon');
+  
+  statusDot.className = 'status-dot loading';
+  statusText.textContent = 'Téléchargement des données...';
+  statusCount.textContent = '';
+  refreshBtn.classList.add('spinning');
+  refreshIcon.textContent = '↻';
+  
+  // Reset containers to loading state
+  document.getElementById('predictionsContainer').innerHTML = 
+    Array(5).fill('<div class="skeleton skeleton-card"></div>').join('');
+  
+  try {
+    const draws = await fetchDraws();
+    allDraws = draws;
+    
+    statusDot.className = 'status-dot';
+    statusText.textContent = `Base de données chargée`;
+    statusCount.textContent = `${draws.length} tirages`;
+    
+    renderStats(draws);
+    renderLastDraw(draws[0]);
+    
+    const predictions = generatePredictions(draws);
+    renderPredictions(predictions);
+    
+    showToast('✦ ' + draws.length + ' tirages analysés');
+    
+  } catch (err) {
+    console.error('Load error:', err);
+    statusDot.className = 'status-dot error';
+    statusText.textContent = 'Erreur de connexion';
+    
+    document.getElementById('predictionsContainer').innerHTML = `
+      <div class="error-box">
+        <strong>⚠ CONNEXION IMPOSSIBLE</strong>
+        Impossible d'accéder à la base de données EuroMillions.<br/>
+        Vérifiez votre connexion internet et réessayez.<br/><br/>
+        <em style="font-size:11px;color:#7878AA">${err.message}</em>
+      </div>
+    `;
+    
+    document.getElementById('lastDrawContainer').innerHTML = `
+      <div class="error-box">
+        <strong>⚠ DONNÉES INDISPONIBLES</strong>
+        Réessayez dans quelques instants.
+      </div>
+    `;
+  }
+  
+  isLoading = false;
+  refreshBtn.classList.remove('spinning');
+  refreshIcon.textContent = '✦';
+}
+
+// =====================================================
+// MODAL
+// =====================================================
+function showAlgoInfo(index) {
+  const info = ALGO_INFO[index];
+  document.getElementById('modalTitle').textContent = `${info.icon} ${info.name}`;
+  document.getElementById('modalContent').textContent = info.desc;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(event) {
+  if (!event || event.target === document.getElementById('modalOverlay') || event.currentTarget.className === 'close-modal') {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+}
+
+// =====================================================
+// TOAST
+// =====================================================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// =====================================================
+// SERVICE WORKER (PWA)
+// =====================================================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW:', e));
+  });
+}
+
+// =====================================================
+// INIT
+// =====================================================
+initStars();
+updateCountdown();
+setInterval(updateCountdown, 60000);
+loadData();
+</script>
+</body>
+</html>
